@@ -39,12 +39,23 @@ LOCAL_SRC_FILES := \
 LOCAL_C_INCLUDES += \
   $(LOCAL_PATH)/.. \
   $(LIBUSB_ROOT_ABS)/libusb \
-  $(LIBUSB_ROOT_ABS)/libusb/os
+  $(LIBUSB_ROOT_ABS)/libusb/os \
+  $(LIBUSB_ROOT_ABS)/../ \
+  $(LIBUSB_ROOT_ABS)/../include \
 
 LOCAL_EXPORT_C_INCLUDES := \
+  $(LIBUSB_ROOT_ABS)/ \
   $(LIBUSB_ROOT_ABS)/libusb
 
 LOCAL_CFLAGS := -fvisibility=hidden -pthread
+
+# add some flags
+LOCAL_CFLAGS += $(LOCAL_C_INCLUDES:%=-I%)
+LOCAL_CFLAGS += -DANDROID_NDK
+LOCAL_CFLAGS += -DACCESS_RAW_DESCRIPTORS
+LOCAL_CFLAGS += -O3 -fstrict-aliasing -fprefetch-loop-arrays
+LOCAL_EXPORT_LDLIBS += -llog
+LOCAL_ARM_MODE := arm
 
 LOCAL_LDLIBS := -llog
 

@@ -1338,12 +1338,22 @@ void API_EXPORTED libusb_free_transfer(struct libusb_transfer *transfer)
 	if (!transfer)
 		return;
 
-	usbi_dbg(TRANSFER_CTX(transfer), "transfer %p", transfer);
+	//TRANSFER_CTX(transfer) may cause error: signal 11 (SIGSEGV), code 2 (SEGV_ACCERR)
+//	usbi_dbg(TRANSFER_CTX(transfer), "transfer %p", transfer);
+	usbi_dbg(NULL, "transfer %p", transfer);
 	if (transfer->flags & LIBUSB_TRANSFER_FREE_BUFFER)
 		free(transfer->buffer);
 
 	itransfer = LIBUSB_TRANSFER_TO_USBI_TRANSFER(transfer);
 	usbi_mutex_destroy(&itransfer->lock);
+
+	// add by hansy
+	/* remove from the list of in-flight transfers and make sure
+		 * we don't accidentally use the device handle in the future
+		 * (or that such accesses will be easily caught and identified as a crash)
+		 */
+	list_del(&itransfer->list);
+	transfer->dev_handle = NULL;
 
 	priv_size = PTR_ALIGN(usbi_backend.transfer_priv_size);
 	ptr = (unsigned char *)itransfer - priv_size;
@@ -2799,7 +2809,7 @@ void usbi_handle_disconnect(struct libusb_device_handle *dev_handle)
 	 *    flying_transfers_lock to remove it, so we ignore it
 	 */
 
-	while (1) {
+//	while (1) {
 		to_cancel = NULL;
 		usbi_mutex_lock(&ctx->flying_transfers_lock);
 		for_each_transfer(ctx, cur) {
@@ -2816,7 +2826,7 @@ void usbi_handle_disconnect(struct libusb_device_handle *dev_handle)
 		usbi_mutex_unlock(&ctx->flying_transfers_lock);
 
 		if (!to_cancel)
-			break;
+			return;
 
 		usbi_dbg(ctx, "cancelling transfer %p from disconnect",
 			 USBI_TRANSFER_TO_LIBUSB_TRANSFER(to_cancel));
@@ -2825,5 +2835,5 @@ void usbi_handle_disconnect(struct libusb_device_handle *dev_handle)
 		usbi_backend.clear_transfer_priv(to_cancel);
 		usbi_mutex_unlock(&to_cancel->lock);
 		usbi_handle_transfer_completion(to_cancel, LIBUSB_TRANSFER_NO_DEVICE);
-	}
+//	}
 }

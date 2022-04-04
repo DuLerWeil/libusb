@@ -2504,38 +2504,38 @@ static int handle_iso_completion(struct usbi_transfer *itransfer,
 
 		lib_desc->status = LIBUSB_TRANSFER_COMPLETED;
 		switch (urb_desc->status) {
-		case 0:
-			break;
-		case -ENOENT: /* cancelled */
-		case -ECONNRESET:
-			break;
-		case -ENODEV:
-		case -ESHUTDOWN:
-			usbi_dbg(TRANSFER_CTX(transfer), "packet %d - device removed", i);
-			lib_desc->status = LIBUSB_TRANSFER_NO_DEVICE;
-			break;
-		case -EPIPE:
-			usbi_dbg(TRANSFER_CTX(transfer), "packet %d - detected endpoint stall", i);
-			lib_desc->status = LIBUSB_TRANSFER_STALL;
-			break;
-		case -EOVERFLOW:
-			usbi_dbg(TRANSFER_CTX(transfer), "packet %d - overflow error", i);
-			lib_desc->status = LIBUSB_TRANSFER_OVERFLOW;
-			break;
-		case -ETIME:
-		case -EPROTO:
-		case -EILSEQ:
-		case -ECOMM:
-		case -ENOSR:
-		case -EXDEV:
-			usbi_dbg(TRANSFER_CTX(transfer), "packet %d - low-level USB error %d", i, urb_desc->status);
-			lib_desc->status = LIBUSB_TRANSFER_ERROR;
-			break;
-		default:
-			usbi_warn(TRANSFER_CTX(transfer), "packet %d - unrecognised urb status %d",
-				  i, urb_desc->status);
-			lib_desc->status = LIBUSB_TRANSFER_ERROR;
-			break;
+			case 0:
+				break;
+			case -ENOENT: /* cancelled */
+			case -ECONNRESET:
+				break;
+			case -ENODEV:
+			case -ESHUTDOWN:
+				usbi_dbg(TRANSFER_CTX(transfer), "packet %d - device removed", i);
+				lib_desc->status = LIBUSB_TRANSFER_NO_DEVICE;
+				break;
+			case -EPIPE:
+				usbi_dbg(TRANSFER_CTX(transfer), "packet %d - detected endpoint stall", i);
+				lib_desc->status = LIBUSB_TRANSFER_STALL;
+				break;
+			case -EOVERFLOW:
+				usbi_dbg(TRANSFER_CTX(transfer), "packet %d - overflow error", i);
+				lib_desc->status = LIBUSB_TRANSFER_OVERFLOW;
+				break;
+			case -ETIME:
+			case -EPROTO:
+			case -EILSEQ:
+			case -ECOMM:
+			case -ENOSR:
+			case -EXDEV:
+				usbi_dbg(TRANSFER_CTX(transfer), "packet %d - low-level USB error %d", i, urb_desc->status);
+				lib_desc->status = LIBUSB_TRANSFER_ERROR;
+				break;
+			default:
+				usbi_warn(TRANSFER_CTX(transfer), "packet %d - unrecognised urb status %d",
+					  i, urb_desc->status);
+				lib_desc->status = LIBUSB_TRANSFER_ERROR;
+				break;
 		}
 		lib_desc->actual_length = urb_desc->actual_length;
 	}
@@ -2560,19 +2560,20 @@ static int handle_iso_completion(struct usbi_transfer *itransfer,
 	}
 
 	switch (urb->status) {
-	case 0:
-		break;
-	case -ENOENT: /* cancelled */
-	case -ECONNRESET:
-		break;
-	case -ESHUTDOWN:
-		usbi_dbg(TRANSFER_CTX(transfer), "device removed");
-		status = LIBUSB_TRANSFER_NO_DEVICE;
-		break;
-	default:
-		usbi_warn(TRANSFER_CTX(transfer), "unrecognised urb status %d", urb->status);
-		status = LIBUSB_TRANSFER_ERROR;
-		break;
+		case 0:
+			break;
+		case -ENOENT: /* cancelled */
+		case -ECONNRESET:
+			break;
+		case -ENODEV:
+		case -ESHUTDOWN:
+			usbi_dbg(TRANSFER_CTX(transfer), "device removed");
+			status = LIBUSB_TRANSFER_NO_DEVICE;
+			break;
+		default:
+			usbi_warn(TRANSFER_CTX(transfer), "unrecognised urb status %d", urb->status);
+			status = LIBUSB_TRANSFER_ERROR;
+			break;
 	}
 
 	/* if we've reaped all urbs then we're done */
@@ -2658,6 +2659,7 @@ static int reap_for_handle(struct libusb_device_handle *handle)
 	struct libusb_transfer *transfer;
 
 	r = ioctl(hpriv->fd, IOCTL_USBFS_REAPURBNDELAY, &urb);
+	usbi_dbg(HANDLE_CTX(handle), "reap_for_handle reap r=%d, errno=%d", r, errno);
 	if (r < 0) {
 		if (errno == EAGAIN)
 			return 1;
@@ -2666,6 +2668,11 @@ static int reap_for_handle(struct libusb_device_handle *handle)
 
 		usbi_err(HANDLE_CTX(handle), "reap failed, errno=%d", errno);
 		return LIBUSB_ERROR_IO;
+	} else {
+	    if (urb->status == -ENODEV || urb->status == -ESHUTDOWN){
+            usbi_dbg(NULL, "device removed");
+            return LIBUSB_ERROR_NO_DEVICE;
+	    }
 	}
 
 	itransfer = urb->usercontext;

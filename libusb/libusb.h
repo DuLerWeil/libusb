@@ -262,6 +262,24 @@ enum libusb_descriptor_type {
 	/** Endpoint descriptor. See libusb_endpoint_descriptor. */
 	LIBUSB_DT_ENDPOINT = 0x05,
 
+	/** XXX */
+	LIBUSB_DT_DEVICE_QUALIFIER = 0x06,				// deprecated on USB3.0
+
+	/** XXX */
+	LIBUSB_DT_OTHER_SPEED_CONFIGURATION = 0x07,		// deprecated on USB3.0
+
+	/** XXX */
+	LIBUSB_DT_INTERFACE_POWER = 0x08,
+
+	/** XXX */
+	LIBUSB_DT_OTG = 0x09,
+
+	/** XXX */
+	LIBUSB_DT_DEBUG = 0x0a,
+
+	/** XXX Interface Association descriptor(IAD) See libusb_association_descriptor */
+	LIBUSB_DT_ASSOCIATION = 0x0b,
+
 	/** BOS descriptor */
 	LIBUSB_DT_BOS = 0x0f,
 
@@ -276,6 +294,12 @@ enum libusb_descriptor_type {
 
 	/** Physical descriptor */
 	LIBUSB_DT_PHYSICAL = 0x23,
+
+	/** XXX Class specific interface descriptor */
+	LIBUSB_DT_CS_INTERFACE = 0x24,
+
+	/** XXX Class specific endpoint descriptor */
+	LIBUSB_DT_CS_ENDPOINT = 0x25,
 
 	/** Hub descriptor */
 	LIBUSB_DT_HUB = 0x29,
